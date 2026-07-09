@@ -49,3 +49,34 @@
 | Restitución colisión | 0.8 |
 | Factor de aceleración al golpear | 1.08× |
 | Fricción del disco | 0.999×/frame |
+
+## Modo Kiosco Visual (desarrollo)
+
+El juego incorpora un modo de visualización fijo que emula la pantalla Elo:
+
+- El área de juego mide siempre **1920×1080** (dimensiones virtuales), independientemente de la resolución del monitor de desarrollo.
+- El canvas y todos los elementos HTML (marcadores, overlays, botones) se renderizan dentro de un contenedor escalado proporcionalmente con `transform: scale()`.
+- Si la ventana del navegador es más grande que 1920×1080, aparecen márgenes alrededor del juego.
+- Si la ventana es más pequeña, el juego se reduce uniformemente sin deformarse.
+- Las coordenadas de entrada (táctil y mouse) se convierten automáticamente del espacio de pantalla al espacio virtual de 1920×1080.
+- No hay comportamiento responsive: los tamaños y posiciones de todos los elementos son fijos en coordenadas virtuales.
+
+### Constantes del modo kiosco (en `caucepingpong.html`)
+
+```js
+const VIRTUAL_WIDTH  = 1920;
+const VIRTUAL_HEIGHT = 1080;
+```
+
+### Archivos del proyecto
+
+| Archivo | Descripción |
+|---|---|
+| `caucepingpong.html` | Juego completo (HTML, CSS, JS en un solo archivo) |
+| `config.json` | Configuración de entorno (no版本ada en git) |
+| `config.json.example` | Ejemplo de configuración con valores por defecto |
+| `transfer.ps1` | Script de despliegue al equipo Elo (usa `config.json`) |
+| `caucepingpong.desktop` | Acceso directo para Chrome kiosco en el target |
+| `icon.png` | Icono de la aplicación |
+| `GDD.md` | Este documento |
+| `README.md` | Instrucciones de uso y desarrollo |

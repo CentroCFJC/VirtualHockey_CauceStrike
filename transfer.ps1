@@ -1,44 +1,85 @@
 param(
-    [string]$Target = "10.15.1.146",
-    [string]$User = "ucaldas_cauce",
-    [string]$LocalPath = (Split-Path -Parent $PSCommandPath)
+    [string]$Target,
+    [string]$User,
+    [string]$ConfigPath = (Join-Path (Split-Path -Parent $PSCommandPath) "config.json")
 )
 
-$DocsPath    = "Documentos/caucepingpong"
-$DesktopPath = "Escritorio"
+$LocalPath = Split-Path -Parent $PSCommandPath
 
-$HtmlFile    = Join-Path $LocalPath "caucepingpong.html"
-$IconFile    = Join-Path $LocalPath "icon.png"
-$DesktopFile = Join-Path $LocalPath "caucepingpong.desktop"
+# --- Cargar configuracion ---
+$cfg = $null
+if (Test-Path $ConfigPath) {
+    try {
+        $cfg = Get-Content $ConfigPath -Raw | ConvertFrom-Json
+        Write-Host "Configuracion cargada desde: $ConfigPath" -ForegroundColor Gray
+    } catch {
+        Write-Host "ADVERTENCIA: Error al leer config.json, usando valores por defecto" -ForegroundColor Yellow
+    }
+}
 
-# Validar archivos locales
+# Parametros: cmdline > config.json > defaults
+$cfgHost = if ($Target)     { $Target }
+          elseif ($cfg.remote.host) { $cfg.remote.host }
+          else              { "10.15.1.146" }
+
+$cfgUser = if ($User)       { $User }
+          elseif ($cfg.remote.user) { $cfg.remote.user }
+          else              { "ucaldas_cauce" }
+
+$docsPath    = if ($cfg.remote.docsPath)    { $cfg.remote.docsPath }    else { "Documentos/caucepingpong" }
+$desktopPath = if ($cfg.remote.desktopPath) { $cfg.remote.desktopPath } else { "Escritorio" }
+
+$htmlFile    = if ($cfg.game.htmlFile)    { $cfg.game.htmlFile }    else { "caucepingpong.html" }
+$iconFile    = if ($cfg.game.iconFile)    { $cfg.game.iconFile }    else { "icon.png" }
+$gameTitle   = if ($cfg.game.title)       { $cfg.game.title }       else { "CAUCE STRIKE" }
+
+# --- Validar archivos locales ---
+$HtmlPath    = Join-Path $LocalPath $htmlFile
+$IconPath    = Join-Path $LocalPath $iconFile
+
 $missing = @()
-if (-not (Test-Path $HtmlFile))    { $missing += "caucepingpong.html" }
-if (-not (Test-Path $IconFile))    { $missing += "icon.png" }
-if (-not (Test-Path $DesktopFile)) { $missing += "caucepingpong.desktop" }
+if (-not (Test-Path $HtmlPath)) { $missing += $htmlFile }
+if (-not (Test-Path $IconPath)) { $missing += $iconFile }
 if ($missing.Count -gt 0) {
     Write-Host "ERROR: Faltan archivos locales: $($missing -join ', ')" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "=== Despliegue CAUCE STRIKE ===" -ForegroundColor Cyan
-Write-Host "Target:  $User@$Target" -ForegroundColor Gray
-Write-Host "Docs:    /home/$User/$DocsPath" -ForegroundColor Gray
-Write-Host "Desktop: /home/$User/$DesktopPath/" -ForegroundColor Gray
+Write-Host "=== Despliegue $gameTitle ===" -ForegroundColor Cyan
+Write-Host "Target:  $cfgUser@$cfgHost" -ForegroundColor Gray
+Write-Host "Docs:    /home/$cfgUser/$docsPath" -ForegroundColor Gray
+Write-Host "Desktop: /home/$cfgUser/$desktopPath/" -ForegroundColor Gray
 Write-Host ""
 
-# Crear carpeta temporal con la estructura de despliegue
+# --- Generar .desktop con rutas reales ---
+$desktopContent = @"
+[Desktop Entry]
+Type=Application
+Name=$gameTitle
+Comment=Juego de ping-pong multijugador para pantalla tactil
+Exec=google-chrome --kiosk --start-fullscreen --no-first-run --disable-session-crashed-bubble --disable-restore-session-state /home/$cfgUser/$docsPath/$htmlFile
+Icon=/home/$cfgUser/$docsPath/$iconFile
+Terminal=false
+Categories=Game;
+StartupNotify=false
+"@
+
+# --- Crear carpeta temporal y estructurar despliegue ---
 $deployDir = Join-Path $env:TEMP "caucepingpong-deploy"
 Remove-Item -LiteralPath $deployDir -Recurse -Force -ErrorAction SilentlyContinue
-$docsDir    = [System.IO.Path]::Combine($deployDir, $DocsPath)
-$desktopDir = [System.IO.Path]::Combine($deployDir, $DesktopPath)
-New-Item -ItemType Directory -Path $docsDir -Force | Out-Null
+$docsDir    = [System.IO.Path]::Combine($deployDir, $docsPath)
+$desktopDir = [System.IO.Path]::Combine($deployDir, $desktopPath)
+New-Item -ItemType Directory -Path $docsDir -Force   | Out-Null
 New-Item -ItemType Directory -Path $desktopDir -Force | Out-Null
-Copy-Item $HtmlFile    -Destination ([System.IO.Path]::Combine($docsDir,    "caucepingpong.html")) -Force
-Copy-Item $IconFile    -Destination ([System.IO.Path]::Combine($docsDir,    "icon.png")) -Force
-Copy-Item $DesktopFile -Destination ([System.IO.Path]::Combine($desktopDir, "caucepingpong.desktop")) -Force
 
-# Empaquetar en tar.gz
+Copy-Item $HtmlPath -Destination ([System.IO.Path]::Combine($docsDir, $htmlFile)) -Force
+Copy-Item $IconPath -Destination ([System.IO.Path]::Combine($docsDir, $iconFile)) -Force
+
+# Escribir .desktop generado
+$desktopOut = [System.IO.Path]::Combine($desktopDir, "caucepingpong.desktop")
+Set-Content -LiteralPath $desktopOut -Value $desktopContent -NoNewline
+
+# --- Empaquetar y enviar ---
 $tarFile = Join-Path $env:TEMP "caucepingpong.tar.gz"
 if (Test-Path $tarFile) { Remove-Item $tarFile -Force }
 
@@ -53,10 +94,9 @@ try {
 
     Write-Host "Enviando archivos al target (pide password una sola vez) ..." -ForegroundColor Yellow
 
-    # Enviar tar.gz por stdin y extraerlo en /home/<user>
     $process = Start-Process -FilePath "ssh" -ArgumentList @(
-        "$User@$Target",
-        "cd /home/$User && mkdir -p $DocsPath $DesktopPath && tar -xzf - && chmod +x $DesktopPath/caucepingpong.desktop"
+        "$cfgUser@$cfgHost",
+        "cd /home/$cfgUser && mkdir -p $docsPath $desktopPath && tar -xzf - && chmod +x $desktopPath/caucepingpong.desktop"
     ) -RedirectStandardInput $tarFile -NoNewWindow -PassThru -Wait
 
     if ($process.ExitCode -ne 0) {
@@ -67,14 +107,12 @@ try {
     Write-Host "Despliegue completado exitosamente." -ForegroundColor Green
     Write-Host ""
     Write-Host "Si el icono no aparece en el escritorio, ejecutar en el target:" -ForegroundColor White
-    Write-Host "  sudo desktop-file-install ~/Escritorio/caucepingpong.desktop" -ForegroundColor Yellow
-}
-catch {
+    Write-Host "  sudo desktop-file-install ~/$desktopPath/caucepingpong.desktop" -ForegroundColor Yellow
+} catch {
     Write-Host ""
     Write-Host "ERROR: $_" -ForegroundColor Red
-    Write-Host "Verifica: ssh $User@$Target (acceso, password, firewall)" -ForegroundColor Red
-}
-finally {
+    Write-Host "Verifica: ssh $cfgUser@$cfgHost (acceso, password, firewall)" -ForegroundColor Red
+} finally {
     Remove-Item -LiteralPath $deployDir -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $tarFile -Force -ErrorAction SilentlyContinue
 }

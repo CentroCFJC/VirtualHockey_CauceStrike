@@ -1,0 +1,15 @@
+{
+  "remote": {
+    "host": "192.168.1.100",
+    "user": "usuario_del_target",
+    "docsPath": "Documentos/caucepingpong",
+    "desktopPath": "Escritorio"
+  },
+  "game": {
+    "title": "CAUCE STRIKE",
+    "virtualWidth": 1920,
+    "virtualHeight": 1080,
+    "htmlFile": "caucepingpong.html",
+    "iconFile": "icon.png"
+  }
+}
