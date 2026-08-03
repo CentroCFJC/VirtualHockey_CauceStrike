@@ -77,7 +77,14 @@
             box-shadow: 0 0 15px rgba(0, 229, 255, 0.1);
         }
         #restart-btn:active { opacity: 1; background: rgba(0, 229, 255, 0.3); transform: translateX(-50%) scale(0.95); }
-        #restart-btn svg { width: 28px; height: 28px; stroke: #00E5FF; }
+        #restart-btn .arrow-ico { width: 28px; height: 28px; stroke: #00E5FF; }
+        #restart-btn.pressing { opacity: 1; }
+        #restart-btn.pressing .arrow-ico { animation: restart-spin 1s linear infinite; }
+        .progress-ring { position: absolute; width: 100%; height: 100%; transform: rotate(-90deg); opacity: 0; pointer-events: none; }
+        #restart-btn.pressing .progress-ring { opacity: 1; }
+        #restart-btn.pressing .progress-ring circle { animation: restart-progress 1s linear forwards; }
+        @keyframes restart-spin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+        @keyframes restart-progress { from { stroke-dashoffset: 100.5; } to { stroke-dashoffset: 0; } }
 
         /* === MARCADOR SUPERIOR === */
         #scoreboard {
@@ -116,15 +123,41 @@
         }
         .hidden { display: none !important; opacity: 0; pointer-events: none; }
 
-        .intro-box { text-align: center; z-index: 11;}
-        .logo-text { font-size: 6rem; font-weight: 700; color: #00E5FF; text-shadow: 0 0 30px rgba(0,229,255,0.6); margin-bottom: 2rem; letter-spacing: 5px; }
+        .intro-box { text-align: center; z-index: 11; transform: translateY(-6vh); }
+        #intro-screen .splash-img {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+        }
+        #intro-screen { background: #020811; }
+        .cta-line {
+            position: relative; width: min(640px, 80vw); height: 4px; margin: 10px auto;
+            overflow: hidden; border-radius: 2px;
+            background: rgba(255, 255, 255, 0.15);
+        }
+        .cta-line::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent, #00E5FF 50%, transparent);
+            border-radius: 2px;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.9), 0 0 24px rgba(0, 229, 255, 0.6);
+            animation: line-travel 2.4s ease-in-out infinite;
+        }
+        .cta-line.bottom::after { animation-delay: 1.2s; }
+        @keyframes line-travel {
+            0% { left: -45%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
         .btn-start {
-            background: linear-gradient(90deg, #00BFFF, #00E5FF); border: none; border-radius: 50px;
-            padding: 20px 50px; font-size: 1.5rem; font-weight: 800; color: #020811;
-            cursor: pointer; font-family: 'Space Grotesk', sans-serif;
-            box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+            background: transparent; border: none;
+            padding: 10px 40px; font-size: 3.2rem; font-weight: 800; color: #fff;
+            letter-spacing: 4px; cursor: pointer; font-family: 'Space Grotesk', sans-serif;
+            animation: text-glow 2s ease-in-out infinite;
         }
         .btn-start:active { transform: scale(0.95); }
+        @keyframes text-glow {
+            0%, 100% { text-shadow: 0 0 8px rgba(255,255,255,0.9), 0 0 20px rgba(0,229,255,0.8), 0 0 40px rgba(0,229,255,0.5); }
+            50% { text-shadow: 0 0 12px #fff, 0 0 30px rgba(0,229,255,1), 0 0 60px rgba(0,229,255,0.9); }
+        }
 
         #winner-screen:not(.hidden) { display: block; }
         .winner-panel {
@@ -148,15 +181,18 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- LOGO RENDERIZADO A RESOLUCIÓN NATIVA -->
-    <img id="logo-overlay" src="https://res.cloudinary.com/dqgd5r847/image/upload/v1781198321/logo_cauce_blanco_completo_kgcj3s.png" alt="CAUCE">
+    <img id="logo-overlay" src="assets/logo.png" alt="CAUCE">
 
     <!-- MARCADORES Y BOTÓN REINICIO -->
     <div id="ui-layer">
         
-        <div id="restart-btn" ontouchstart="forceRestart(event)" onmousedown="forceRestart(event)">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <div id="restart-btn" ontouchstart="pressStart(event)" ontouchend="pressEnd(event)" ontouchcancel="pressEnd(event)" onmousedown="pressStart(event)" onmouseup="pressEnd(event)" onmouseleave="pressEnd(event)">
+            <svg class="arrow-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                 <path d="M3 3v5h5"></path>
+            </svg>
+            <svg class="progress-ring" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="16" fill="none" stroke="#00E5FF" stroke-width="3" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"></circle>
             </svg>
         </div>
 
@@ -167,13 +203,14 @@
     </div>
 
     <!-- PANTALLA INTRO -->
-    <div id="intro-screen" class="screen-overlay">
+    <div id="intro-screen" class="screen-overlay" ontouchstart="startGame(event)" onmousedown="startGame(event)">
+        <img class="splash-img" src="assets/splash.png" alt="">
         <div class="intro-box">
-            <h1 class="logo-text">CAUCE STRIKE</h1>
-            <button class="btn-start" ontouchstart="startGame(event)" onmousedown="startGame(event)">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 10px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <div class="cta-line"></div>
+            <div class="btn-start">
                 TOCAR PARA INICIAR
-            </button>
+            </div>
+            <div class="cta-line bottom"></div>
         </div>
     </div>
 
@@ -209,7 +246,7 @@
         const BORDER = 20;
 
         const WIN_SCORE = 7;
-        const MAX_SPEED = 25; 
+        const MAX_SPEED = 32; 
         
         let gameState = 'INTRO'; 
         let animationId;
@@ -313,12 +350,55 @@
             p2ScoreEl.style.transform = P2_SCORE_BASE;
             gameState = 'PLAYING';
             resetPuck(0);
+            resetInactivity();
             
             if(!animationId) animationLoop();
         }
 
+        /* === TIMEOUT DE INACTIVIDAD: reinicia si no hay movimiento táctil en 2 minutos === */
+        const INACTIVITY_TIMEOUT = 120000;
+        let inactivityTimer = null;
+
+        function resetInactivity() {
+            if(inactivityTimer) clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                inactivityTimer = null;
+                if(gameState !== 'INTRO') forceRestart();
+            }, INACTIVITY_TIMEOUT);
+        }
+
+        function stopInactivity() {
+            if(inactivityTimer) {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = null;
+            }
+        }
+
+        let restartTimer = null;
+
+        function pressStart(e) {
+            if(e) e.preventDefault();
+            const btn = document.getElementById('restart-btn');
+            btn.classList.add('pressing');
+            restartTimer = setTimeout(() => {
+                restartTimer = null;
+                btn.classList.remove('pressing');
+                forceRestart();
+            }, 1000);
+        }
+
+        function pressEnd() {
+            const btn = document.getElementById('restart-btn');
+            if(restartTimer) {
+                clearTimeout(restartTimer);
+                restartTimer = null;
+                btn.classList.remove('pressing');
+            }
+        }
+
         function forceRestart(e) {
             if(e) e.preventDefault();
+            stopInactivity();
             
             document.getElementById('ui-layer').style.display = 'none';
             document.getElementById('winner-screen').classList.add('hidden');
@@ -405,7 +485,13 @@
                     if (isWin) {
                         checkWinner();
                     } else {
-                        let dir = scorer === 1 ? -1 : 1;
+                        // Primer gol: dirección aleatoria. Resto: hacia el que recibió el gol
+                        let dir;
+                        if (p1.score + p2.score === 1) {
+                            dir = Math.random() > 0.5 ? 1 : -1;
+                        } else {
+                            dir = scorer === 1 ? 1 : -1;
+                        }
                         puck.vx = puck.baseSpeed * dir;
                         puck.vy = (Math.random() - 0.5) * 6;
                     }
@@ -457,6 +543,7 @@
                     p2.y = Math.max(BORDER + p2.r, Math.min(height - BORDER - p2.r, vy));
                 }
             }
+            resetInactivity();
         }
 
         window.addEventListener('touchstart', handleInputs, {passive: false});
@@ -481,6 +568,7 @@
                 p2.x = Math.max(width/2 + p2.r, Math.min(width - BORDER - p2.r, vx));
                 p2.y = Math.max(BORDER + p2.r, Math.min(height - BORDER - p2.r, vy));
             }
+            resetInactivity();
         });
 
         /* ==========================================
@@ -511,11 +599,26 @@
                     let impulse = -(1 + restitution) * speed;
                     puck.vx += nx * impulse; puck.vy += ny * impulse;
 
-                    let currentSpeed = Math.sqrt(puck.vx**2 + puck.vy**2);
-                    if(currentSpeed < MAX_SPEED && currentSpeed > 0) {
-                        puck.vx *= 1.08; puck.vy *= 1.08; 
+                    // La velocidad resultante es proporcional a la fuerza del golpe
+                    const hitPower = Math.abs(speed);
+                    let target = puck.baseSpeed + hitPower * 0.7;
+                    if(target > MAX_SPEED) target = MAX_SPEED;
+
+                    const currentSpeed = Math.sqrt(puck.vx**2 + puck.vy**2);
+                    if(currentSpeed > 0 && target > currentSpeed) {
+                        const scale = target / currentSpeed;
+                        puck.vx *= scale; puck.vy *= scale;
                     }
                 }
+            }
+            clampPuckSpeed();
+        }
+
+        function clampPuckSpeed() {
+            const speed = Math.sqrt(puck.vx*puck.vx + puck.vy*puck.vy);
+            if(speed > MAX_SPEED) {
+                const scale = MAX_SPEED / speed;
+                puck.vx *= scale; puck.vy *= scale;
             }
         }
 
@@ -792,6 +895,7 @@
                     puck.vx *= 0.999; puck.vy *= 0.999;
 
                     collide(p1, puck); collide(p2, puck);
+                    clampPuckSpeed();
 
                     const tr = puckTrail[trailHead];
                     tr.x = puck.x; tr.y = puck.y;

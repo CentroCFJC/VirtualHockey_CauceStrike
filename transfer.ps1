@@ -31,15 +31,18 @@ $desktopPath = if ($cfg.remote.desktopPath) { $cfg.remote.desktopPath } else { "
 
 $htmlFile    = if ($cfg.game.htmlFile)    { $cfg.game.htmlFile }    else { "caucepingpong.html" }
 $iconFile    = if ($cfg.game.iconFile)    { $cfg.game.iconFile }    else { "icon.png" }
+$assetsDir   = if ($cfg.game.assetsDir)   { $cfg.game.assetsDir }   else { "assets" }
 $gameTitle   = if ($cfg.game.title)       { $cfg.game.title }       else { "CAUCE STRIKE" }
 
 # --- Validar archivos locales ---
-$HtmlPath    = Join-Path $LocalPath $htmlFile
-$IconPath    = Join-Path $LocalPath $iconFile
+$HtmlPath     = Join-Path $LocalPath $htmlFile
+$IconPath     = Join-Path $LocalPath $iconFile
+$LocalAssets  = Join-Path $LocalPath $assetsDir
 
 $missing = @()
 if (-not (Test-Path $HtmlPath)) { $missing += $htmlFile }
 if (-not (Test-Path $IconPath)) { $missing += $iconFile }
+if (-not (Test-Path $LocalAssets)) { $missing += $assetsDir }
 if ($missing.Count -gt 0) {
     Write-Host "ERROR: Faltan archivos locales: $($missing -join ', ')" -ForegroundColor Red
     exit 1
@@ -74,6 +77,7 @@ New-Item -ItemType Directory -Path $desktopDir -Force | Out-Null
 
 Copy-Item $HtmlPath -Destination ([System.IO.Path]::Combine($docsDir, $htmlFile)) -Force
 Copy-Item $IconPath -Destination ([System.IO.Path]::Combine($docsDir, $iconFile)) -Force
+Copy-Item -LiteralPath $LocalAssets -Destination $docsDir -Recurse -Force
 
 # Escribir .desktop generado
 $desktopOut = [System.IO.Path]::Combine($desktopDir, "caucepingpong.desktop")
