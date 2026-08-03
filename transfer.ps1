@@ -30,7 +30,7 @@ $docsPath    = if ($cfg.remote.docsPath)    { $cfg.remote.docsPath }    else { "
 $desktopPath = if ($cfg.remote.desktopPath) { $cfg.remote.desktopPath } else { "Escritorio" }
 
 $htmlFile    = if ($cfg.game.htmlFile)    { $cfg.game.htmlFile }    else { "caucepingpong.html" }
-$iconFile    = if ($cfg.game.iconFile)    { $cfg.game.iconFile }    else { "icon.png" }
+$iconFile    = if ($cfg.game.iconFile)    { $cfg.game.iconFile }    else { "assets/icon.png" }
 $assetsDir   = if ($cfg.game.assetsDir)   { $cfg.game.assetsDir }   else { "assets" }
 $gameTitle   = if ($cfg.game.title)       { $cfg.game.title }       else { "CAUCE STRIKE" }
 
@@ -76,8 +76,16 @@ New-Item -ItemType Directory -Path $docsDir -Force   | Out-Null
 New-Item -ItemType Directory -Path $desktopDir -Force | Out-Null
 
 Copy-Item $HtmlPath -Destination ([System.IO.Path]::Combine($docsDir, $htmlFile)) -Force
-Copy-Item $IconPath -Destination ([System.IO.Path]::Combine($docsDir, $iconFile)) -Force
 Copy-Item -LiteralPath $LocalAssets -Destination $docsDir -Recurse -Force
+
+# Icono (si vive dentro de assets ya quedó copiado; si no, se copia aparte)
+$iconInAssets = $iconFile.StartsWith("$assetsDir/")
+if (-not $iconInAssets) {
+    $iconDest = [System.IO.Path]::Combine($docsDir, $iconFile)
+    $iconDestDir = Split-Path -Parent $iconDest
+    if (-not (Test-Path $iconDestDir)) { New-Item -ItemType Directory -Path $iconDestDir -Force | Out-Null }
+    Copy-Item $IconPath -Destination $iconDest -Force
+}
 
 # Escribir .desktop generado
 $desktopOut = [System.IO.Path]::Combine($desktopDir, "caucepingpong.desktop")

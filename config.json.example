@@ -10,7 +10,7 @@
     "virtualWidth": 1920,
     "virtualHeight": 1080,
     "htmlFile": "caucepingpong.html",
-    "iconFile": "icon.png",
+    "iconFile": "assets/icon.png",
     "assetsDir": "assets"
   }
 }
