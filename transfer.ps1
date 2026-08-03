@@ -60,7 +60,7 @@ $desktopContent = @"
 Type=Application
 Name=$gameTitle
 Comment=Juego de ping-pong multijugador para pantalla tactil
-Exec=google-chrome --kiosk --start-fullscreen --no-first-run --disable-session-crashed-bubble --disable-restore-session-state /home/$cfgUser/$docsPath/$htmlFile
+Exec=google-chrome --kiosk --start-fullscreen --no-first-run --disable-session-crashed-bubble --disable-restore-session-state --password-store=basic /home/$cfgUser/$docsPath/$htmlFile
 Icon=/home/$cfgUser/$docsPath/$iconFile
 Terminal=false
 Categories=Game;

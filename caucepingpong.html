@@ -246,7 +246,7 @@
         const BORDER = 20;
 
         const WIN_SCORE = 7;
-        const MAX_SPEED = 32; 
+        const MAX_SPEED = 40; 
         
         let gameState = 'INTRO'; 
         let animationId;
@@ -485,13 +485,8 @@
                     if (isWin) {
                         checkWinner();
                     } else {
-                        // Primer gol: dirección aleatoria. Resto: hacia el que recibió el gol
-                        let dir;
-                        if (p1.score + p2.score === 1) {
-                            dir = Math.random() > 0.5 ? 1 : -1;
-                        } else {
-                            dir = scorer === 1 ? 1 : -1;
-                        }
+                        // Tras cada gol el saque sale hacia el lado del jugador que recibió el gol
+                        let dir = scorer === 1 ? 1 : -1;
                         puck.vx = puck.baseSpeed * dir;
                         puck.vy = (Math.random() - 0.5) * 6;
                     }
@@ -534,7 +529,7 @@
                 let t = e.touches[i];
                 const vx = (t.clientX - rect.left) / sX;
                 const vy = (t.clientY - rect.top) / sY;
-                
+                               
                 if(vx < width/2) {
                     p1.x = Math.max(BORDER + p1.r, Math.min(width/2 - p1.r, vx));
                     p1.y = Math.max(BORDER + p1.r, Math.min(height - BORDER - p1.r, vy));
